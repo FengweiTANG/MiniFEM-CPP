@@ -1,0 +1,7 @@
+build/
+build-*/
+.cache/
+*.vtu
+*.vtk
+.vscode/
+.DS_Store

@@ -1,0 +1,42 @@
+# MiniFEM-CPP — project rules for AI assistants
+
+MiniFEM-CPP is a standalone, modular 2D nonlinear finite element solver library.
+Write original, textbook-quality C++20. Do not copy third-party solver implementations.
+
+## Language and ownership
+
+- Use Modern C++20: `std::unique_ptr`, `std::span`, `std::string_view`, concepts where they clarify APIs.
+- Mark query functions and factories `[[nodiscard]]`. Keep APIs strictly `const`-correct.
+- Manage all resources with RAII. Prefer stack objects, `std::vector`, and smart pointers.
+- Do not use raw `new` / `delete`.
+- Do not use C-style arrays (`T arr[N]`). Use `std::array` or `std::vector`.
+- Do not write `using namespace std;` in headers (or in any public API surface).
+- Do not use owning raw pointers. Non-owning views (`std::span`, references) must not outlive their owners.
+
+## Architecture
+
+Keep a clean OOP separation of concerns:
+
+- `Mesh` — topology, geometry, and connectivity.
+- `Element` — reference-element shape functions, Jacobians, and local quadrature.
+- `PhysicsModel` — constitutive law, residuals, and consistent tangents (Strategy).
+- `Assembler` — global residual / tangent assembly from local contributions.
+- `Solver` — linear / nonlinear solution drivers.
+
+Use Strategy for interchangeable physics, elements, and linear solvers.
+Use Factory functions (returning `std::unique_ptr`) to construct configured objects.
+Keep modules independently testable; do not leak Eigen or solver details across unrelated layers without a reason.
+
+## Performance
+
+- Avoid virtual calls inside tight quadrature / element loops. Prefer templates, CRTP, or a pre-resolved function table assembled once per element type.
+- If a virtual interface is kept for flexibility at a coarser granularity (per element type, per material), document the trade-off in the header: flexibility vs. inlining / SIMD.
+- Do not allocate in inner quadrature loops. Reuse local buffers owned by the assembler or element workspace.
+
+## Quality bar
+
+- All numerical code must be 100% original textbook math (weak forms, quadrature, Newton, sparse linear algebra). Cite the formula in comments when it is not obvious.
+- Every public type and non-trivial function needs a Doxygen-style comment (`///` or `/** */`) stating purpose, units/assumptions, and ownership.
+- Add GoogleTest unit tests for new behavior. Tests must be deterministic and independent.
+- Compile with `-Wall -Wextra -Wpedantic`. Treat warnings in MiniFEM targets as defects.
+- Format with the repository `.clang-format` (Google-based, column limit 100, indent 2).
