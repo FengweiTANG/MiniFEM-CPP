@@ -28,7 +28,7 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(eigen)
 
-add_library(minifem_core STATIC src/core/Types.cpp src/core/Mesh.cpp)
+add_library(minifem_core STATIC src/core/Types.cpp src/core/Mesh.cpp src/io/VtkWriter.cpp)
 add_library(minifem::core ALIAS minifem_core)
 
 target_compile_features(minifem_core PUBLIC cxx_std_20)
@@ -73,3 +73,6 @@ if(MINIFEM_BUILD_TESTS)
   include(GoogleTest)
   gtest_discover_tests(test_smoke)
 endif()
+
+add_executable(export_mesh examples/export_mesh.cpp)   # 生成独立小工具程序 export_mesh
+target_link_libraries(export_mesh PRIVATE minifem_core) # 链接我们的核心库
