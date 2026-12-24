@@ -28,7 +28,7 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(eigen)
 
-add_library(minifem_core STATIC src/core/Types.cpp)
+add_library(minifem_core STATIC src/core/Types.cpp src/core/Mesh.cpp)
 add_library(minifem::core ALIAS minifem_core)
 
 target_compile_features(minifem_core PUBLIC cxx_std_20)
@@ -66,7 +66,7 @@ if(MINIFEM_BUILD_TESTS)
 
   enable_testing()
 
-  add_executable(test_smoke tests/test_smoke.cpp)
+  add_executable(test_smoke tests/test_smoke.cpp tests/test_mesh.cpp)
   target_link_libraries(test_smoke PRIVATE minifem_core GTest::gtest_main)
   target_compile_options(test_smoke PRIVATE -Wall -Wextra -Wpedantic)
 
