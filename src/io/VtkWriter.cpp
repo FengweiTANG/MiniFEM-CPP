@@ -45,4 +45,30 @@ void VtkWriter::WriteMesh(const std::string& filepath, const Mesh& mesh) {
   }
 }  // 【C++ RAII 亮点】函数结束时 out 自动销毁并安全关闭文件，不需要手动写 out.close()
 
+void VtkWriter::WriteScalarField(const std::string& filepath, const Mesh& mesh,
+  const std::string& field_name,
+  const Eigen::VectorXd& nodal_values) {
+// 防御检查：求解向量长度必须严格等于网格节点数
+if (nodal_values.size() != static_cast<Eigen::Index>(mesh.num_nodes())) {
+throw std::invalid_argument("nodal_values size must match mesh.num_nodes().");
+}
+
+// 1. 先复用 WriteMesh 把网格骨架写进文件
+WriteMesh(filepath, mesh);
+
+// 2. 以“追加模式（std::ios::app）”重新打开同一个文件，在末尾贴上节点物理场数据
+std::ofstream out(filepath, std::ios::app);
+if (!out.is_open()) {
+throw std::runtime_error("Failed to append scalar field to VTK file: " + filepath);
+}
+
+out << std::setprecision(12);
+out << "\nPOINT_DATA " << mesh.num_nodes() << '\n';            // 声明下面是定义在节点上的数据
+out << "SCALARS " << field_name << " double 1\n";              // 标量场名（如 temperature）、1 个分量
+out << "LOOKUP_TABLE default\n";                               // 使用 ParaView 默认色带
+for (Eigen::Index i = 0; i < nodal_values.size(); ++i) {
+out << nodal_values(i) << '\n';                              // 逐节点写出求解结果 u_i
+}
+}
+
 }  // namespace minifem
