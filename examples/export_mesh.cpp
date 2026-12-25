@@ -5,7 +5,7 @@
 
 int main() {                                     // C++ 独立可执行程序的入口函数
   // 造一个长 2.0、宽 1.0，切分 10x5 = 50 个 Q4 单元的网格
-  const minifem::Mesh mesh = minifem::Mesh::CreateRectangle(2.0, 1.0, 10, 5);
+  const minifem::Mesh mesh = minifem::Mesh::CreateRectangle(15.0, 5.0, 300, 100);
 
   // 调用静态工具函数，导出到当前目录下的 mesh.vtk
   minifem::VtkWriter::WriteMesh("mesh.vtk", mesh);
