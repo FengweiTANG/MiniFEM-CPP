@@ -28,7 +28,7 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(eigen)
 
-add_library(minifem_core STATIC src/core/Types.cpp src/core/Mesh.cpp src/io/VtkWriter.cpp src/elements/Quad4Element.cpp src/physics/LinearDiffusion.cpp src/solver/Assembler.cpp src/physics/NonlinearDiffusion.cpp src/solver/NewtonSolver.cpp)
+add_library(minifem_core STATIC src/core/Types.cpp src/core/Mesh.cpp src/io/VtkWriter.cpp src/elements/Quad4Element.cpp src/physics/LinearDiffusion.cpp src/solver/Assembler.cpp src/physics/NonlinearDiffusion.cpp src/solver/NewtonSolver.cpp src/physics/LinearElasticity.cpp)
 add_library(minifem::core ALIAS minifem_core)
 
 target_compile_features(minifem_core PUBLIC cxx_std_20)
@@ -66,7 +66,7 @@ if(MINIFEM_BUILD_TESTS)
 
   enable_testing()
 
-  add_executable(test_smoke tests/test_smoke.cpp tests/test_mesh.cpp tests/test_element.cpp tests/test_diffusion.cpp tests/test_nonlinear.cpp)
+  add_executable(test_smoke tests/test_smoke.cpp tests/test_mesh.cpp tests/test_element.cpp tests/test_diffusion.cpp tests/test_nonlinear.cpp tests/test_elasticity.cpp)
   target_link_libraries(test_smoke PRIVATE minifem_core GTest::gtest_main)
   target_compile_options(test_smoke PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -82,3 +82,6 @@ target_link_libraries(solve_diffusion PRIVATE minifem_core)
 
 add_executable(solve_nonlinear examples/solve_nonlinear.cpp)
 target_link_libraries(solve_nonlinear PRIVATE minifem_core)
+
+add_executable(solve_cantilever examples/solve_cantilever.cpp)
+target_link_libraries(solve_cantilever PRIVATE minifem_core)

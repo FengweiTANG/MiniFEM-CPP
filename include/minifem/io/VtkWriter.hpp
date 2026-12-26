@@ -16,6 +16,10 @@ class VtkWriter {
   static void WriteScalarField(const std::string& filepath, const Mesh& mesh,
                                const std::string& field_name,
                                const Eigen::VectorXd& nodal_values);
+  // 同时导出 2D 位移矢量场（用于 ParaView 网格变形）和单元中心 von Mises 应力云图
+  static void WriteElasticityResult(const std::string& filepath, const Mesh& mesh,
+  const Eigen::VectorXd& displacements,
+  const std::vector<Real>& cell_von_mises);
 };
 
 }  // namespace minifem

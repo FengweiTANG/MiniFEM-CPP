@@ -95,4 +95,70 @@ void Assembler::ApplyDirichletBC(GlobalLinearSystem& system,
   }
 }
 
+GlobalLinearSystem Assembler::AssembleElasticity(const Mesh& mesh,
+  const LinearElasticity& physics) {
+const Index num_nodes = mesh.num_nodes();
+const Index num_elems = mesh.num_elements();
+const auto total_dofs = static_cast<Eigen::Index>(2U * num_nodes);  // 每节点 2 个自由度
+
+GlobalLinearSystem sys;
+sys.K.resize(total_dofs, total_dofs);
+sys.f = Eigen::VectorXd::Zero(total_dofs);
+
+std::vector<Triplet> triplets;
+triplets.reserve(num_elems * 64U);             // 每个 Q4 弹性单元是 8x8 = 64 个数，预分配内存
+
+const auto& nodes = mesh.nodes();
+for (const auto& elem : mesh.elements()) {
+const std::array<Vec2, 4> coords = {
+nodes[elem[0]], nodes[elem[1]], nodes[elem[2]], nodes[elem[3]]};
+
+const ElasticityElementSystem local = physics.ComputeElement(coords);
+
+// 构造该单元 8 个局部自由度对应的全局自由度编号映射表：[2*n0, 2*n0+1, ..., 2*n3, 2*n3+1]
+std::array<Index, 8> dof_map{};
+for (std::size_t a = 0; a < 4; ++a) {
+dof_map[2 * a]     = 2U * elem[a];         // 节点 a 的 ux 全局自由度
+dof_map[2 * a + 1] = 2U * elem[a] + 1U;    // 节点 a 的 uy 全局自由度
+}
+
+// 按映射表把 8x8 局部刚度矩阵和 8x1 载荷组装进全局系统
+for (int i = 0; i < 8; ++i) {
+const Index gi = dof_map[static_cast<std::size_t>(i)];
+sys.f(static_cast<Eigen::Index>(gi)) += local.fe(i);
+for (int j = 0; j < 8; ++j) {
+const Index gj = dof_map[static_cast<std::size_t>(j)];
+triplets.emplace_back(static_cast<int>(gi), static_cast<int>(gj), local.Ke(i, j));
+}
+}
+}
+
+sys.K.setFromTriplets(triplets.begin(), triplets.end());
+return sys;
+}
+
+void Assembler::ApplyEdgeTraction(GlobalLinearSystem& system, const Mesh& mesh,
+const std::string& boundary_name, const Vec2& traction) {
+const auto& bc_nodes = mesh.boundary_nodes(boundary_name);
+if (bc_nodes.size() < 2U) {
+throw std::invalid_argument("Boundary set must have at least 2 nodes to apply edge traction.");
+}
+
+const auto& nodes = mesh.nodes();
+// Mesh::CreateRectangle 保证四条边上的节点严格按空间顺序排列，相邻两点即构成一条单元边界线段
+// 均匀面力在长度为 L_edge 的线性边上，精确等效节点载荷为两端点各分担一半：(L_edge / 2) * traction
+for (std::size_t i = 0; i + 1 < bc_nodes.size(); ++i) {
+const Index nA = bc_nodes[i];
+const Index nB = bc_nodes[i + 1];
+const Real edge_len = (nodes[nB] - nodes[nA]).norm();  // 计算该边界线段的物理长度
+const Vec2 nodal_force = 0.5 * edge_len * traction;
+
+system.f(static_cast<Eigen::Index>(2U * nA))      += nodal_force.x();
+system.f(static_cast<Eigen::Index>(2U * nA + 1U)) += nodal_force.y();
+system.f(static_cast<Eigen::Index>(2U * nB))      += nodal_force.x();
+system.f(static_cast<Eigen::Index>(2U * nB + 1U)) += nodal_force.y();
+}
+}
+
 }  // namespace minifem
+

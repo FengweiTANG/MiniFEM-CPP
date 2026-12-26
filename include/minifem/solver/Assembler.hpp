@@ -7,6 +7,9 @@
 #include "minifem/core/Types.hpp"                // 引入 Index, Real, SparseMat, Triplet
 #include "minifem/physics/LinearDiffusion.hpp"   // 调用单胞物理计算器
 
+#include <string>                                // ApplyEdgeTraction 的参数 std::string 需要它
+#include "minifem/physics/LinearElasticity.hpp"  // 让 Assembler 认识 LinearElasticity 类
+
 namespace minifem {
 
 // 描述单个节点上的狄利克雷（第一类固定值）边界条件：节点 node 的解固定为 value
@@ -31,6 +34,15 @@ class Assembler {
   //    把已知自由度项移到右端 f，同时将对应行/列清零、对角元置 1，100% 保持 K 的对称正定性！
   static void ApplyDirichletBC(GlobalLinearSystem& system,
                                const std::vector<DirichletBC>& bcs);
+
+  // 3. 组装 2D 线弹性全局系统（每节点 2 自由度，矩阵尺寸 2N x 2N）
+  [[nodiscard]] static GlobalLinearSystem AssembleElasticity(const Mesh& mesh,
+    const LinearElasticity& physics);
+
+  // 4. 在指定边界（如 "right" 右端面）上施加均匀面力（牵引力 traction = [tx, ty]）
+  //    这是做悬臂梁端部受剪力、平板单轴拉伸等工业算例的必备加载工具！
+  static void ApplyEdgeTraction(GlobalLinearSystem& system, const Mesh& mesh,
+  const std::string& boundary_name, const Vec2& traction);
 };
 
 }  // namespace minifem

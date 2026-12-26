@@ -71,4 +71,43 @@ out << nodal_values(i) << '\n';                              // 逐节点写出�
 }
 }
 
+void VtkWriter::WriteElasticityResult(const std::string& filepath, const Mesh& mesh,
+  const Eigen::VectorXd& displacements,
+  const std::vector<Real>& cell_von_mises) {
+// 防御检查：位移向量长度必须是 2*节点数，单元应力个数必须等于单元总数
+if (displacements.size() != static_cast<Eigen::Index>(2U * mesh.num_nodes())) {
+throw std::invalid_argument("displacements size must equal 2 * mesh.num_nodes().");
+}
+if (cell_von_mises.size() != mesh.num_elements()) {
+throw std::invalid_argument("cell_von_mises size must equal mesh.num_elements().");
+}
+
+// 1. 先复用 WriteMesh 写出网格几何骨架
+WriteMesh(filepath, mesh);
+
+// 2. 以追加模式打开文件，写入节点位移矢量（POINT_DATA）和单元应力标量（CELL_DATA）
+std::ofstream out(filepath, std::ios::app);
+if (!out.is_open()) {
+throw std::runtime_error("Failed to append elasticity results to VTK file: " + filepath);
+}
+out << std::setprecision(12);
+
+// 2.1 写入节点 3D 位移矢量 [ux, uy, 0.0]，ParaView 可直接点 Warp By Vector 让网格弯曲变形！
+out << "\nPOINT_DATA " << mesh.num_nodes() << '\n';
+out << "VECTORS displacement double\n";
+for (Index i = 0; i < mesh.num_nodes(); ++i) {
+const Real ux = displacements(static_cast<Eigen::Index>(2U * i));
+const Real uy = displacements(static_cast<Eigen::Index>(2U * i + 1U));
+out << ux << ' ' << uy << " 0.0\n";
+}
+
+// 2.2 写入每个单元中心的 von Mises 等效应力（CELL_DATA，不经过节点平均失真，最忠实反映应力）
+out << "\nCELL_DATA " << mesh.num_elements() << '\n';
+out << "SCALARS von_mises_stress double 1\n";
+out << "LOOKUP_TABLE default\n";
+for (Real vm : cell_von_mises) {
+out << vm << '\n';
+}
+}
+
 }  // namespace minifem
